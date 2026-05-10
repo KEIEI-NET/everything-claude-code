@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Everything Claude Code 仕様書（日本語版）</title>
+<style>
+  :root {
+    --fg: #1f2328;
+    --muted: #57606a;
+    --bg: #ffffff;
+    --bg-alt: #f6f8fa;
+    --border: #d0d7de;
+    --accent: #0969da;
+    --code-bg: #f6f8fa;
+    --code-fg: #1f2328;
+    --warn-bg: #fff8c5;
+    --warn-border: #d4a72c;
+    --note-bg: #ddf4ff;
+    --note-border: #54aeff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+  }
+  nav.sidebar {
+    background: var(--bg-alt);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav.sidebar h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 16px 0 8px;
+  }
+  nav.sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+  }
+  nav.sidebar li { margin: 4px 0; }
+  nav.sidebar a {
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 14px;
+    display: block;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  nav.sidebar a:hover { background: rgba(9,105,218,0.1); color: var(--accent); }
+  main {
+    padding: 40px 56px;
+    max-width: 980px;
+  }
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  header.hero h1 {
+    font-size: 32px;
+    margin: 0 0 8px;
+  }
+  header.hero p.lead {
+    color: var(--muted);
+    font-size: 18px;
+    margin: 0;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  h2 {
+    font-size: 24px;
+    margin-top: 48px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 19px;
+    margin-top: 28px;
+  }
+  h4 {
+    font-size: 16px;
+    margin-top: 20px;
+    color: var(--muted);
+  }
+  p { margin: 12px 0; }
+  code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-alt);
+    font-weight: 600;
+  }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .note, .warn {
+    border-left: 4px solid var(--note-border);
+    background: var(--note-bg);
+    padding: 12px 16px;
+    margin: 16px 0;
+    border-radius: 4px;
+  }
+  .warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+  ul, ol { padding-left: 24px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .toc-num {
+    display: inline-block;
+    width: 24px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" aria-label="目次">
+    <h2>目次</h2>
+    <ul>
+      <li><a href="#overview"><span class="toc-num">1.</span>プロジェクト概要</a></li>
+      <li><a href="#features"><span class="toc-num">2.</span>主要機能</a></li>
+      <li><a href="#structure"><span class="toc-num">3.</span>ディレクトリ構造</a></li>
+      <li><a href="#agents"><span class="toc-num">4.</span>エージェント</a></li>
+      <li><a href="#skills"><span class="toc-num">5.</span>スキル</a></li>
+      <li><a href="#commands"><span class="toc-num">6.</span>スラッシュコマンド</a></li>
+      <li><a href="#rules"><span class="toc-num">7.</span>ルール</a></li>
+      <li><a href="#hooks"><span class="toc-num">8.</span>フック</a></li>
+      <li><a href="#contexts"><span class="toc-num">9.</span>コンテキスト</a></li>
+      <li><a href="#mcp"><span class="toc-num">10.</span>MCP 設定</a></li>
+      <li><a href="#scripts"><span class="toc-num">11.</span>スクリプト / クロスプラットフォーム</a></li>
+      <li><a href="#install"><span class="toc-num">12.</span>インストール手順</a></li>
+      <li><a href="#tests"><span class="toc-num">13.</span>テスト</a></li>
+      <li><a href="#contrib"><span class="toc-num">14.</span>コントリビュート</a></li>
+      <li><a href="#license"><span class="toc-num">15.</span>ライセンス</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>Everything Claude Code 仕様書</h1>
+      <p class="lead">Anthropic ハッカソン優勝者による、本番運用に耐える Claude Code 設定一式の包括的な仕様書（日本語版）</p>
+      <div class="meta">
+        <span class="badge">プラグイン名: everything-claude-code</span>
+        <span class="badge">ライセンス: MIT</span>
+        <span class="badge">対応 OS: Windows / macOS / Linux</span>
+        <span class="badge">ランタイム: Node.js</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2>1. プロジェクト概要</h2>
+      <p>
+        <strong>Everything Claude Code</strong> は、Claude Code を 10 か月以上にわたって本番開発で日常的に使い込み、Anthropic × Forum Ventures ハッカソン（2025 年 9 月）で優勝した開発者によって整備された、Claude Code 用の<strong>エージェント・スキル・フック・コマンド・ルール・MCP 設定</strong>を一式にまとめた Claude Code プラグインです。
+      </p>
+      <p>
+        本リポジトリそのものが <code>.claude-plugin/plugin.json</code> および <code>.claude-plugin/marketplace.json</code> を備えた<strong>プラグイン兼マーケットプレイス</strong>として動作し、<code>/plugin marketplace add</code> で追加するだけで全コンポーネントを利用できます。手動コピーによるインストールにも対応しています。
+      </p>
+      <h3>1.1 ねらい</h3>
+      <ul>
+        <li>Claude Code を「実プロダクトを作るための信頼できる相棒」にするための実戦的なベースライン提供</li>
+        <li>トークン消費の最適化、メモリ永続化、評価ループ、並列化など、長文ガイドの実装リファレンス</li>
+        <li>ユーザー個別のニーズに合わせて削る・足すことで自分専用にカスタマイズしやすい疎結合な構成</li>
+      </ul>
+      <h3>1.2 関連ガイド</h3>
+      <ul>
+        <li><strong>Shorthand Guide</strong> — セットアップ、基礎、思想（最初に読むべきもの）</li>
+        <li><strong>Longform Guide</strong> — トークン最適化、メモリ永続化、評価、並列化など発展トピック</li>
+      </ul>
+    </section>
+
+    <section id="features">
+      <h2>2. 主要機能</h2>
+      <table>
+        <thead>
+          <tr><th>カテゴリ</th><th>内容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>エージェント</td><td>計画、設計、TDD、コードレビュー、セキュリティレビュー、ビルドエラー修復、E2E テスト、デッドコード除去、ドキュメント更新、DB レビューなど 10 種類以上の専門サブエージェント</td></tr>
+          <tr><td>スキル</td><td>コーディング規約・バックエンド/フロントエンド/PostgreSQL/ClickHouse 等のパターン集、TDD ワークフロー、継続学習、戦略的コンパクション、検証ループ、評価ハーネス</td></tr>
+          <tr><td>コマンド</td><td><code>/plan</code> <code>/tdd</code> <code>/code-review</code> <code>/build-fix</code> <code>/e2e</code> <code>/refactor-clean</code> <code>/learn</code> <code>/checkpoint</code> <code>/verify</code> <code>/setup-pm</code> ほか</td></tr>
+          <tr><td>ルール</td><td>セキュリティ、コーディング規約、テスト、Git ワークフロー、エージェント運用、性能、フック、共通パターン</td></tr>
+          <tr><td>フック</td><td><code>PreToolUse</code> <code>PostToolUse</code> <code>SessionStart</code> <code>SessionEnd</code> <code>PreCompact</code> <code>Stop</code> 全種を網羅。Prettier 自動整形、TypeScript 型検査、<code>console.log</code> 警告、tmux 強制、コンパクション提案など</td></tr>
+          <tr><td>MCP</td><td>GitHub / Supabase / Vercel / Railway / Cloudflare / ClickHouse / Firecrawl / Context7 / Memory / Sequential-Thinking / Magic UI / Filesystem の構成サンプル</td></tr>
+          <tr><td>クロスプラットフォーム</td><td>全フックとスクリプトを Node.js で再実装し、Windows / macOS / Linux で動作。パッケージマネージャ（npm / pnpm / yarn / bun）を自動検出</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="structure">
+      <h2>3. ディレクトリ構造</h2>
+<pre><code>everything-claude-code/
+├── .claude-plugin/        # プラグイン / マーケットプレイス マニフェスト
+│   ├── plugin.json
+│   └── marketplace.json
+├── .claude/               # プロジェクト設定（パッケージマネージャ等）
+│   └── package-manager.json
+├── agents/                # 委譲先サブエージェント（10 ファイル）
+├── skills/                # ワークフロー定義 / ドメイン知識（14 ディレクトリ）
+├── commands/              # スラッシュコマンド（15 ファイル）
+├── rules/                 # 常時遵守ガイドライン（8 ファイル）
+├── hooks/
+│   └── hooks.json         # 全フック設定の単一ファイル
+├── scripts/               # クロスプラットフォーム Node.js スクリプト
+│   ├── lib/               # 共通ユーティリティ
+│   ├── hooks/             # SessionStart / End, PreCompact, suggest-compact, evaluate-session
+│   └── setup-package-manager.js
+├── tests/                 # テストスイート（lib / hooks）
+│   └── run-all.js
+├── contexts/              # 動的システムプロンプト（dev / review / research）
+├── examples/              # サンプル CLAUDE.md, ユーザー設定, statusline 等
+├── mcp-configs/
+│   └── mcp-servers.json   # MCP サーバー構成サンプル
+├── plugins/               # プラグイン関連メモ
+├── README.md
+└── CONTRIBUTING.md</code></pre>
+    </section>
+
+    <section id="agents">
+      <h2>4. エージェント</h2>
+      <p><code>agents/</code> 配下の Markdown ファイルはフロントマターで <code>name</code>, <code>description</code>, <code>tools</code>, <code>model</code> を宣言する Claude Code サブエージェント定義です。すべて <code>model: opus</code> を採用しています。</p>
+      <table>
+        <thead>
+          <tr><th>名前</th><th>役割</th><th>許可ツール</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>planner</code></td><td>複雑な機能・リファクタリングの計画立案を担当。実装前に必ず利用</td><td>Read, Grep, Glob</td></tr>
+          <tr><td><code>architect</code></td><td>システム設計、スケーラビリティ、技術的意思決定の専門家</td><td>Read, Grep, Glob</td></tr>
+          <tr><td><code>tdd-guide</code></td><td>テストファーストを強制。80%+ カバレッジの維持を担う</td><td>Read, Write, Edit, Bash, Grep</td></tr>
+          <tr><td><code>code-reviewer</code></td><td>品質・セキュリティ・保守性のレビュー（コード変更後に必須）</td><td>Read, Grep, Glob, Bash</td></tr>
+          <tr><td><code>security-reviewer</code></td><td>OWASP Top 10、シークレット混入、SSRF、インジェクション、暗号利用などを検査</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+          <tr><td><code>build-error-resolver</code></td><td>ビルド/型エラーを最小差分で解消し、ビルドを「緑」に戻す</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+          <tr><td><code>e2e-runner</code></td><td>Vercel Agent Browser を優先、Playwright をフォールバックとする E2E テスト実行・整備</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+          <tr><td><code>refactor-cleaner</code></td><td>knip / depcheck / ts-prune を用いた未使用コード検出と安全な削除</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+          <tr><td><code>doc-updater</code></td><td><code>/update-codemaps</code> と <code>/update-docs</code> を起点にドキュメント・コードマップを同期</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+          <tr><td><code>database-reviewer</code></td><td>PostgreSQL クエリ最適化、スキーマ設計、性能/セキュリティ。Supabase ベストプラクティスを反映</td><td>Read, Write, Edit, Bash, Grep, Glob</td></tr>
+        </tbody>
+      </table>
+      <h3>4.1 エージェント定義の例</h3>
+<pre><code>---
+name: code-reviewer
+description: Reviews code for quality, security, and maintainability
+tools: ["Read", "Grep", "Glob", "Bash"]
+model: opus
+---
+
+You are a senior code reviewer...</code></pre>
+    </section>
+
+    <section id="skills">
+      <h2>5. スキル</h2>
+      <p><code>skills/</code> 配下の各サブディレクトリは <code>SKILL.md</code> を持ち、ワークフロー定義やドメイン知識を集約します。スキルはコマンドやエージェントから呼び出されます。</p>
+      <table>
+        <thead><tr><th>スキル</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>coding-standards</code></td><td>TypeScript/JavaScript/React/Node.js 共通のコーディング規約</td></tr>
+          <tr><td><code>backend-patterns</code></td><td>Node.js / Express / Next.js API のバックエンド設計パターン</td></tr>
+          <tr><td><code>frontend-patterns</code></td><td>React / Next.js / 状態管理 / 性能最適化 / UI のフロントエンドパターン</td></tr>
+          <tr><td><code>postgres-patterns</code></td><td>PostgreSQL のクエリ・スキーマ・インデックス・セキュリティのリファレンス</td></tr>
+          <tr><td><code>clickhouse-io</code></td><td>ClickHouse による高性能アナリティクスのパターン</td></tr>
+          <tr><td><code>tdd-workflow</code></td><td>RED → GREEN → REFACTOR を徹底する TDD 手順、80%+ カバレッジ要件</td></tr>
+          <tr><td><code>security-review</code></td><td>認証・入力処理・シークレット・API・決済の検査用チェックリスト</td></tr>
+          <tr><td><code>continuous-learning</code></td><td>セッション終了時にパターンを抽出してスキルとして保存</td></tr>
+          <tr><td><code>continuous-learning-v2</code></td><td>本能（instinct）と確信度スコアによる学習。<code>agents/</code> <code>commands/</code> サブディレクトリも同梱</td></tr>
+          <tr><td><code>iterative-retrieval</code></td><td>サブエージェントが必要な文脈を段階的に取得する「コンテキスト問題」の解決パターン</td></tr>
+          <tr><td><code>strategic-compact</code></td><td>論理的な区切りでの手動 <code>/compact</code> を提案</td></tr>
+          <tr><td><code>verification-loop</code></td><td>機能・大規模変更後の継続的な検証ループ</td></tr>
+          <tr><td><code>eval-harness</code></td><td>EDD（Eval-Driven Development）の評価フレームワーク</td></tr>
+          <tr><td><code>project-guidelines-example</code></td><td>プロジェクト固有スキルの雛形（実プロダクト Zenith をベース）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="commands">
+      <h2>6. スラッシュコマンド</h2>
+      <p><code>commands/</code> 配下の Markdown ファイルが、Claude Code のスラッシュコマンドとして利用可能になります。</p>
+      <table>
+        <thead><tr><th>コマンド</th><th>役割</th></tr></thead>
+        <tbody>
+          <tr><td><code>/plan</code></td><td>要件の再記述・リスク評価・段階的な実装計画。ユーザー CONFIRM までコードに触れない</td></tr>
+          <tr><td><code>/tdd</code></td><td>インターフェイス定義 → テスト先行 → 最小実装 → 80%+ カバレッジ</td></tr>
+          <tr><td><code>/code-review</code></td><td>未コミット変更に対する品質・セキュリティ統合レビュー</td></tr>
+          <tr><td><code>/build-fix</code></td><td>TypeScript / ビルドエラーの逐次修復</td></tr>
+          <tr><td><code>/e2e</code></td><td>Playwright による E2E テスト生成・実行・成果物（スクショ・動画・トレース）アップロード</td></tr>
+          <tr><td><code>/refactor-clean</code></td><td>テストでの担保を取りながらデッドコードを安全に削除</td></tr>
+          <tr><td><code>/learn</code></td><td>セッションを解析し再利用可能なパターンを抽出</td></tr>
+          <tr><td><code>/checkpoint</code></td><td>検証ステートの保存・チェックポイント化</td></tr>
+          <tr><td><code>/verify</code></td><td>現在のコードベース状態に対する包括的な検証ループ</td></tr>
+          <tr><td><code>/eval</code></td><td>EDD ワークフロー（評価駆動開発）の管理</td></tr>
+          <tr><td><code>/orchestrate</code></td><td>複雑タスク向けの逐次エージェントワークフロー</td></tr>
+          <tr><td><code>/test-coverage</code></td><td>カバレッジ計測と不足テストの生成</td></tr>
+          <tr><td><code>/update-codemaps</code></td><td>ソース解析を行いコードマップを更新</td></tr>
+          <tr><td><code>/update-docs</code></td><td>ソース真実に合わせてドキュメントを同期</td></tr>
+          <tr><td><code>/setup-pm</code></td><td>パッケージマネージャ（npm / pnpm / yarn / bun）の対話設定</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="rules">
+      <h2>7. ルール</h2>
+      <p><code>rules/</code> 配下のファイルは「常に従うべきガイドライン」です。<code>~/.claude/rules/</code> へコピーして使用します。</p>
+      <table>
+        <thead><tr><th>ファイル</th><th>テーマ</th></tr></thead>
+        <tbody>
+          <tr><td><code>security.md</code></td><td>機密情報のハードコード禁止など必須セキュリティチェック</td></tr>
+          <tr><td><code>coding-style.md</code></td><td>イミュータブル設計、ファイルサイズ上限、配置規約</td></tr>
+          <tr><td><code>testing.md</code></td><td>TDD、最低 80% カバレッジ、ユニット/統合/E2E の方針</td></tr>
+          <tr><td><code>git-workflow.md</code></td><td>コミットメッセージ書式、PR プロセス</td></tr>
+          <tr><td><code>agents.md</code></td><td>サブエージェントへ委譲する判断基準と利用規約</td></tr>
+          <tr><td><code>performance.md</code></td><td>モデル選定、コンテキスト管理、性能最適化</td></tr>
+          <tr><td><code>hooks.md</code></td><td>フックの種類と運用指針</td></tr>
+          <tr><td><code>patterns.md</code></td><td>API レスポンス形式などの共通実装パターン</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="hooks">
+      <h2>8. フック</h2>
+      <p><code>hooks/hooks.json</code> に全フックを集約。matcher は Claude Code の式記法を使用し、command 部はクロスプラットフォーム化のため Node.js ワンライナーまたは <code>scripts/hooks/*.js</code> を呼び出します。</p>
+      <h3>8.1 PreToolUse</h3>
+      <ul>
+        <li><strong>Dev サーバー強制 tmux 化</strong>: <code>npm/pnpm/yarn/bun</code> の <code>dev</code> 起動をブロックし、tmux 経由で実行させる（ログ取得を保証）</li>
+        <li><strong>長時間処理向け tmux リマインダ</strong>: install / test / cargo build / make / docker / pytest / vitest / playwright</li>
+        <li><strong>git push 前リマインダ</strong>: 変更レビューを促す</li>
+        <li><strong>無秩序な .md 生成のブロック</strong>: README/CLAUDE/AGENTS/CONTRIBUTING 以外のドキュメント新規作成を抑止</li>
+        <li><strong>Edit/Write 後の手動コンパクション提案</strong>: <code>scripts/hooks/suggest-compact.js</code></li>
+      </ul>
+      <h3>8.2 PreCompact</h3>
+      <ul><li>コンパクション直前に <code>scripts/hooks/pre-compact.js</code> でステートを永続化</li></ul>
+      <h3>8.3 SessionStart</h3>
+      <ul><li><code>scripts/hooks/session-start.js</code> で前回コンテキストとパッケージマネージャを検出・読み込み</li></ul>
+      <h3>8.4 PostToolUse</h3>
+      <ul>
+        <li>PR URL 抽出 → <code>gh pr review</code> ヒント表示</li>
+        <li>ビルド完了後の非同期解析（async + timeout）</li>
+        <li>JS/TS 編集後の Prettier 自動整形</li>
+        <li>TS/TSX 編集後の <code>tsc --noEmit</code> 増分チェック（編集ファイルに該当する診断のみ表示）</li>
+        <li><code>console.log</code> 検出警告</li>
+      </ul>
+      <h3>8.5 Stop / SessionEnd</h3>
+      <ul>
+        <li>Stop: 変更ファイル中の <code>console.log</code> をスキャン</li>
+        <li>SessionEnd: <code>session-end.js</code> でステートを保存し、<code>evaluate-session.js</code> で抽出可能パターンを評価</li>
+      </ul>
+      <div class="note">
+        <strong>補足:</strong> フックスクリプトは <code>${CLAUDE_PLUGIN_ROOT}</code> を起点に解決され、プラグインとして配布された場合でも安定して動作します。
+      </div>
+    </section>
+
+    <section id="contexts">
+      <h2>9. コンテキスト（動的システムプロンプト）</h2>
+      <p><code>contexts/</code> はモード別に注入する追加システムプロンプトです。</p>
+      <ul>
+        <li><code>dev.md</code> — 実装・コーディング・機能構築モード</li>
+        <li><code>review.md</code> — PR レビュー・コード解析モード</li>
+        <li><code>research.md</code> — 調査・探索・学習モード</li>
+      </ul>
+    </section>
+
+    <section id="mcp">
+      <h2>10. MCP 設定</h2>
+      <p><code>mcp-configs/mcp-servers.json</code> に主要 MCP サーバーのサンプル構成を収録しています。<code>YOUR_*_HERE</code> プレースホルダを実値に置換してから利用します。</p>
+      <table>
+        <thead><tr><th>サーバー</th><th>種別</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>github</code></td><td>npx</td><td>GitHub の PR / Issue / Repo 操作</td></tr>
+          <tr><td><code>supabase</code></td><td>npx</td><td>Supabase DB 操作（<code>--project-ref</code> 必須）</td></tr>
+          <tr><td><code>firecrawl</code></td><td>npx</td><td>Web スクレイピング / クロール</td></tr>
+          <tr><td><code>memory</code></td><td>npx</td><td>セッション間で永続するメモリ</td></tr>
+          <tr><td><code>sequential-thinking</code></td><td>npx</td><td>連鎖的推論</td></tr>
+          <tr><td><code>vercel</code></td><td>HTTP</td><td>Vercel デプロイ・プロジェクト</td></tr>
+          <tr><td><code>railway</code></td><td>npx</td><td>Railway デプロイ</td></tr>
+          <tr><td><code>cloudflare-*</code></td><td>HTTP</td><td>Docs / Workers builds / bindings / observability</td></tr>
+          <tr><td><code>clickhouse</code></td><td>HTTP</td><td>ClickHouse アナリティクス</td></tr>
+          <tr><td><code>context7</code></td><td>npx</td><td>ライブドキュメント検索</td></tr>
+          <tr><td><code>magic</code></td><td>npx</td><td>Magic UI コンポーネント</td></tr>
+          <tr><td><code>filesystem</code></td><td>npx</td><td>ローカルファイルシステム操作</td></tr>
+        </tbody>
+      </table>
+      <div class="warn">
+        <strong>コンテキストウィンドウ管理（重要）:</strong> 一度に有効化する MCP は 10 個未満、アクティブなツールは 80 個未満に抑えること。20〜30 個を構成しておきプロジェクト単位で <code>disabledMcpServers</code> により絞り込む運用が推奨されます。200k のコンテキストが 70k まで縮みうるため死活的な指針です。
+      </div>
+    </section>
+
+    <section id="scripts">
+      <h2>11. スクリプト / クロスプラットフォーム</h2>
+      <p>すべてのフックとセットアップ処理は Node.js で実装されており、Windows / macOS / Linux で同一動作します。</p>
+      <h3>11.1 ライブラリ（<code>scripts/lib/</code>）</h3>
+      <ul>
+        <li><code>utils.js</code> — クロスプラットフォームのファイル / パス / システムユーティリティ</li>
+        <li><code>package-manager.js</code> — パッケージマネージャ検出と選択</li>
+      </ul>
+      <h3>11.2 フック実装（<code>scripts/hooks/</code>）</h3>
+      <ul>
+        <li><code>session-start.js</code> / <code>session-end.js</code> — セッションライフサイクル</li>
+        <li><code>pre-compact.js</code> — コンパクション直前のステート保存</li>
+        <li><code>suggest-compact.js</code> — 戦略的コンパクション提案</li>
+        <li><code>evaluate-session.js</code> — セッションからのパターン抽出</li>
+      </ul>
+      <h3>11.3 パッケージマネージャ自動検出</h3>
+      <p>以下の優先順位で解決されます。</p>
+      <ol>
+        <li>環境変数 <code>CLAUDE_PACKAGE_MANAGER</code></li>
+        <li>プロジェクト設定 <code>.claude/package-manager.json</code></li>
+        <li><code>package.json</code> の <code>packageManager</code> フィールド</li>
+        <li>ロックファイル（<code>package-lock.json</code> / <code>yarn.lock</code> / <code>pnpm-lock.yaml</code> / <code>bun.lockb</code>）</li>
+        <li>グローバル設定 <code>~/.claude/package-manager.json</code></li>
+        <li>フォールバック（最初に見つかった PM）</li>
+      </ol>
+      <h3>11.4 セットアップコマンド例</h3>
+<pre><code># 環境変数
+export CLAUDE_PACKAGE_MANAGER=pnpm
+
+# グローバル設定
+node scripts/setup-package-manager.js --global pnpm
+
+# プロジェクト設定
+node scripts/setup-package-manager.js --project bun
+
+# 現在の解決結果を表示
+node scripts/setup-package-manager.js --detect</code></pre>
+      <p>または Claude Code 内から <code>/setup-pm</code> を実行可能です。</p>
+    </section>
+
+    <section id="install">
+      <h2>12. インストール手順</h2>
+      <h3>12.1 推奨: プラグインとしてインストール</h3>
+<pre><code># マーケットプレイス追加
+/plugin marketplace add affaan-m/everything-claude-code
+
+# プラグイン導入
+/plugin install everything-claude-code@everything-claude-code</code></pre>
+      <p>あるいは <code>~/.claude/settings.json</code> に直接追記します。</p>
+<pre><code>{
+  "extraKnownMarketplaces": {
+    "everything-claude-code": {
+      "source": {
+        "source": "github",
+        "repo": "affaan-m/everything-claude-code"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "everything-claude-code@everything-claude-code": true
+  }
+}</code></pre>
+      <h3>12.2 手動インストール</h3>
+<pre><code>git clone https://github.com/affaan-m/everything-claude-code.git
+
+cp everything-claude-code/agents/*.md   ~/.claude/agents/
+cp everything-claude-code/rules/*.md    ~/.claude/rules/
+cp everything-claude-code/commands/*.md ~/.claude/commands/
+cp -r everything-claude-code/skills/*   ~/.claude/skills/</code></pre>
+      <p>必要に応じて <code>hooks/hooks.json</code> を <code>~/.claude/settings.json</code> に取り込み、<code>mcp-configs/mcp-servers.json</code> から欲しい MCP を <code>~/.claude.json</code> へ転記してください。</p>
+    </section>
+
+    <section id="tests">
+      <h2>13. テスト</h2>
+      <p>プラグインには包括的なテストスイートが同梱されています。</p>
+<pre><code># 全テスト実行
+node tests/run-all.js
+
+# 個別テスト
+node tests/lib/utils.test.js
+node tests/lib/package-manager.test.js
+node tests/hooks/hooks.test.js</code></pre>
+    </section>
+
+    <section id="contrib">
+      <h2>14. コントリビュート</h2>
+      <p>本リポジトリはコミュニティ資産として公開されており、以下の貢献を歓迎しています。</p>
+      <ul>
+        <li>新しいエージェント（言語別レビュアー、フレームワーク専門家、DevOps、ドメイン特化など）</li>
+        <li>新スキル（言語ベストプラクティス、フレームワーク、テスト戦略、アーキテクチャ）</li>
+        <li>新コマンド（デプロイ・テスト・ドキュメント・コード生成）</li>
+        <li>新フック（lint / format / セキュリティ / 通知）</li>
+        <li>新ルール、新 MCP 構成</li>
+      </ul>
+      <h4>提出時のフォーマット</h4>
+      <ul>
+        <li>エージェントは <code>name / description / tools / model</code> のフロントマターを必須</li>
+        <li>スキルは <code>When to Use / How It Works / Examples</code> 構成を推奨</li>
+        <li>コマンドは <code>description</code> フロントマターと詳細手順を記載</li>
+        <li>フックは <code>matcher / hooks / description</code> を含める</li>
+      </ul>
+      <p>ファイル名は小文字 + ハイフン区切り（例: <code>python-reviewer.md</code>）。秘密情報、過度に複雑/ニッチな構成、未テスト構成、機能重複、有償サービス必須の構成は避けてください。</p>
+    </section>
+
+    <section id="license">
+      <h2>15. ライセンス</h2>
+      <p>MIT ライセンスの下で公開されています。自由に利用・改変可能ですが、改善があればコミュニティへの還元が推奨されます。</p>
+    </section>
+
+    <footer>
+      <p>本仕様書は <code>README.md</code>、<code>CONTRIBUTING.md</code>、<code>.claude-plugin/*.json</code>、<code>hooks/hooks.json</code>、<code>mcp-configs/mcp-servers.json</code>、各 <code>agents/*.md</code>、<code>commands/*.md</code>、<code>skills/*/SKILL.md</code>、<code>rules/*.md</code>、<code>contexts/*.md</code> を要約・再構成して作成しました。</p>
+      <p>生成日: 2026-05-10 ／ ブランチ: <code>claude/create-japanese-spec-doc-382C5</code></p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
